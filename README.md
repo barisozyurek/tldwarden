@@ -47,7 +47,12 @@ A light Windows app that keeps an eye on your domain names: when they expire and
 
 To update, open the newer setup file and choose **Update**; your list and settings are kept.
 
-The file is not signed, so Windows may warn about an unknown publisher.
+The file is not signed and still new, so your browser and Windows may warn about it:
+
+- Microsoft Edge: open the arrow next to **Delete** and choose **Keep anyway**.
+- Windows SmartScreen: choose **More info**, then **Run anyway**.
+
+Download it only from the Releases page of this repository. Each release lists the SHA-256 of its file, which you can compare with the output of `Get-FileHash` in PowerShell.
 
 To uninstall, use Windows Settings > Apps > Installed apps. This also deletes your list and settings.
 

@@ -47,7 +47,12 @@ Alan adlarını takip eden hafif bir Windows uygulaması: ne zaman bitiyorlar, k
 
 Güncellemek için yeni kurulum dosyasını açın ve **Güncelle**'yi seçin; listeniz ve ayarlarınız korunur.
 
-Dosya imzalı olmadığı için Windows bilinmeyen yayımcı uyarısı gösterebilir.
+Dosya imzalı olmadığı ve henüz yeni olduğu için tarayıcınız ve Windows uyarı gösterebilir:
+
+- Microsoft Edge: **Sil** düğmesinin yanındaki oka basıp **Yine de sakla**'yı seçin.
+- Windows SmartScreen: **Ek bilgi**'yi, ardından **Yine de çalıştır**'ı seçin.
+
+Dosyayı yalnızca bu deponun Releases sayfasından indirin. Her sürümde dosyanın SHA-256 değeri yazar; bunu PowerShell'deki `Get-FileHash` çıktısıyla karşılaştırabilirsiniz.
 
 Kaldırmak için Windows Ayarları > Uygulamalar > Yüklü uygulamalar bölümünü kullanın. Bu işlem listenizi ve ayarlarınızı da siler.
 
