@@ -5,8 +5,8 @@ use crate::json::{self, Value};
 use crate::locales::current;
 use crate::name::wide;
 use crate::{
-    Announced, CHECK_HOURS, Data, Domain, Language, LookupResult, Registration, Settings,
-    SortOrder, Theme, TransferLock,
+    Announced, CHECK_HOURS, Data, Domain, Language, LookupResult, Registration, Release, Settings,
+    SortOrder, Theme, TransferLock, parse_version,
 };
 use std::io::{ErrorKind, Write};
 use std::os::windows::fs::MetadataExt;
@@ -400,6 +400,14 @@ fn encode(data: &Data) -> Value {
             ]),
         ),
         ("domains", Value::Arr(domains.collect())),
+        (
+            "latest_version",
+            text(&data.release.as_ref().map(|r| r.version.clone())),
+        ),
+        (
+            "latest_checked",
+            time(data.release.as_ref().map(|r| r.checked)),
+        ),
     ])
 }
 
@@ -440,7 +448,20 @@ fn decode(v: &Value) -> Option<Data> {
         // Silently dropping a nameless record would lose data; treat it as corrupt.
         Some(list) => list.arr()?.iter().map(domain).collect::<Option<_>>()?,
     };
-    Some(Data { settings, domains })
+    let release = v
+        .get("latest_version")
+        .and_then(Value::str)
+        .filter(|version| parse_version(version).is_some())
+        .zip(v.get("latest_checked").and_then(Value::int))
+        .map(|(version, checked)| Release {
+            version: version.to_string(),
+            checked,
+        });
+    Some(Data {
+        settings,
+        domains,
+        release,
+    })
 }
 
 fn domain(v: &Value) -> Option<Domain> {
@@ -541,6 +562,10 @@ mod tests {
         want.settings.language = Language::Turkish;
         want.settings.sort = SortOrder::RegisteredNewest;
         want.domains = vec![sample("example.com")];
+        want.release = Some(Release {
+            version: "1.2.3".into(),
+            checked: 5,
+        });
         update(&t.0, |d| *d = want.clone()).unwrap();
         assert_eq!(load(&t.0).unwrap(), want);
         assert!(data_stamp(&t.0).is_some());
@@ -595,6 +620,7 @@ mod tests {
         assert_eq!(old.domains.len(), 2);
         assert_eq!(old.domains[0].last_success, Some(3));
         assert_eq!(old.domains[0].announced, None);
+        assert_eq!(old.release, None);
         // The old fields are gone after the next write; nothing else is.
         update(&t.0, |d| d.settings.reminders = false).unwrap();
         let text = std::fs::read_to_string(t.0.join(FILE)).unwrap();
@@ -602,6 +628,24 @@ mod tests {
         let new = load(&t.0).unwrap();
         assert_eq!(new.domains, old.domains);
         assert!(text.contains("\"version\":1"), "{text}");
+    }
+
+    #[test]
+    fn a_remembered_version_must_be_a_version() {
+        let t = Temp::new("release");
+        for (stored, want) in [
+            (r#""0.3.0""#, Some("0.3.0")),
+            (r#""v0.3.0""#, None),
+            (r#""0.3.0/../x""#, None),
+            (r#""""#, None),
+            ("3", None),
+            ("null", None),
+        ] {
+            let text = format!(r#"{{"latest_version":{stored},"latest_checked":7}}"#);
+            std::fs::write(t.0.join(FILE), text).unwrap();
+            let got = load(&t.0).unwrap().release;
+            assert_eq!(got.as_ref().map(|r| r.version.as_str()), want, "{stored}");
+        }
     }
 
     #[test]

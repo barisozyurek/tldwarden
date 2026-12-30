@@ -2,6 +2,7 @@
 
 use crate::card::{self, CardState};
 use crate::locales::{self, APP_NAME, t};
+use crate::notices::{self, Block, Document};
 use crate::record::RecordPage;
 use crate::search;
 use crate::{setup, win};
@@ -24,6 +25,7 @@ const BOX_WIDTH: f64 = 640.0;
 /// The only name in the code outside the language files.
 const DEVELOPER: &str = "Bar\u{131}\u{15f} \u{d6}zy\u{fc}rek";
 const REPOSITORY: &str = "github.com/barisozyurek/tldwarden";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Width of the list of settings groups.
 const NAV_WIDTH: f64 = 232.0;
 /// Label column of the formatted record; the longest registrar labels fit on one line.
@@ -98,6 +100,11 @@ pub enum Message {
     ShowGroup(Group),
     PickSort(SortOrder),
     OpenLink(&'static str),
+    /// GitHub's answer to which version is the latest.
+    ReleaseChecked(Result<String, String>),
+    OpenRelease,
+    OpenDocument(Document),
+    CloseDocument,
     /// Draws again, to restore a control the user cleared.
     Rerender,
     Refresh(String),
@@ -125,7 +132,21 @@ pub enum Message {
     Copied(bool),
 }
 
+/// This window's own question about the latest release.
+#[derive(PartialEq)]
+enum Check {
+    NotAsked,
+    Asking,
+    Answered(String),
+    Failed,
+}
+
 struct Window {
+    check: Check,
+    /// An opening window looks at most once whether to ask.
+    looked_for_release: bool,
+    /// The license page open over the About group.
+    document: Option<Document>,
     data: Option<Data>,
     stamp: Option<SystemTime>,
     error: Option<String>,
@@ -161,6 +182,36 @@ struct Window {
 }
 
 impl Window {
+    /// The newer version to point out, if there is one.
+    fn newer_version(&self) -> Option<&str> {
+        let answer = match &self.check {
+            Check::Answered(version) => Some(version.as_str()),
+            _ => None,
+        };
+        let release = self.data.as_ref().and_then(|d| d.release.as_ref());
+        core::newer_release(answer, release.map(|r| r.version.as_str()), VERSION)
+    }
+
+    fn ask_release(&mut self, context: &ComponentContext<Self>) {
+        self.check = Check::Asking;
+        let _ = context.spawn_background(|_| Message::ReleaseChecked(core::check_release()));
+    }
+
+    /// Once per window, and only if the remembered answer is a day old. A failure stays silent
+    /// outside the About group.
+    fn check_release_if_due(&mut self, context: &ComponentContext<Self>) {
+        let Some(data) = &self.data else {
+            return;
+        };
+        let checked = data.release.as_ref().map(|r| r.checked);
+        if !std::mem::replace(&mut self.looked_for_release, true)
+            && self.check == Check::NotAsked
+            && core::check_due(checked, core::now())
+        {
+            self.ask_release(context);
+        }
+    }
+
     fn apply(&mut self, (stamp, data): Snapshot) {
         self.stamp = stamp;
         match data {
@@ -352,6 +403,9 @@ impl Component for Window {
             input_error: None,
             settings_page: false,
             group: Group::General,
+            check: Check::NotAsked,
+            looked_for_release: false,
+            document: None,
             sort_round: 0,
             confirm: None,
             queue: VecDeque::new(),
@@ -444,7 +498,20 @@ impl Component for Window {
             Message::ShowGroup(group) => {
                 self.group = group;
                 self.confirm_uninstall = false;
+                if group == Group::About && matches!(self.check, Check::NotAsked | Check::Failed) {
+                    self.ask_release(context);
+                }
             }
+            Message::ReleaseChecked(answer) => {
+                self.check = answer.map_or(Check::Failed, Check::Answered);
+            }
+            Message::OpenRelease => {
+                if let Some(version) = self.newer_version() {
+                    win::open(&format!("https://{REPOSITORY}/releases/tag/v{version}"));
+                }
+            }
+            Message::OpenDocument(document) => self.document = Some(document),
+            Message::CloseDocument => self.document = None,
             Message::PickSort(order) => {
                 self.sort_round += 1;
                 let _ = context.sender().send(Message::Change(Change::Sort(order)));
@@ -456,6 +523,7 @@ impl Component for Window {
                     self.group = Group::General;
                 }
                 self.settings_page = open;
+                self.document = None;
                 if open {
                     self.record = None;
                 }
@@ -554,6 +622,7 @@ impl Component for Window {
             }
             Message::FocusBox => {
                 self.settings_page = false;
+                self.document = None;
                 self.record = None;
                 let _ = self.box_ref.request_focus();
             }
@@ -598,6 +667,7 @@ impl Component for Window {
             }
         }
         self.refresh_due(context);
+        self.check_release_if_due(context);
         if !self.focused && self.data.is_some() {
             self.focused = self.box_ref.request_focus();
         }
@@ -630,6 +700,8 @@ impl Component for Window {
         };
         let page = if let Some(record) = &self.record {
             record_view(record, context)
+        } else if let Some(document) = self.document {
+            document_view(document, context)
         } else if self.settings_page {
             self.settings_view(context)
         } else {
@@ -672,6 +744,44 @@ pub fn icon_button(glyph: &str, label: &str, column: i32, on_click: Callback<()>
         .vertical_alignment(VerticalAlignment::Center)
         .on_click(on_click)
         .content(FontIcon::new().glyph(glyph).font_size(16.0))
+        .tooltip(label)
+}
+
+/// A small accent dot that says there is something new.
+fn dot(shown: bool) -> Border {
+    let size = if shown { 8.0 } else { 0.0 };
+    Border::new()
+        .width(size)
+        .height(size)
+        .corner_radius(4.0)
+        .background(ThemeBrush::Accent)
+}
+
+/// The gear, with a dot at its top right while a newer release exists.
+fn settings_button(newer: bool, on_click: Callback<()>) -> View {
+    let label = if newer {
+        t().settings_new
+    } else {
+        t().settings
+    };
+    Button::new()
+        .grid_column(5)
+        .automation_name(label)
+        .style(ButtonStyle::Subtle)
+        .width(32.0)
+        .height(32.0)
+        .padding(Thickness::new(0.0, 0.0, 0.0, 0.0))
+        .vertical_alignment(VerticalAlignment::Center)
+        .on_click(on_click)
+        .content(
+            Grid::new().width(28.0).height(28.0).children((
+                FontIcon::new().glyph(glyph::SETTINGS).font_size(16.0),
+                dot(newer)
+                    .margin(Thickness::new(0.0, 3.0, 2.0, 0.0))
+                    .horizontal_alignment(HorizontalAlignment::Right)
+                    .vertical_alignment(VerticalAlignment::Top),
+            )),
+        )
         .tooltip(label)
 }
 
@@ -933,10 +1043,8 @@ impl Window {
                 add,
                 Border::new().grid_column(3).content(sort),
                 refresh_all,
-                icon_button(
-                    glyph::SETTINGS,
-                    t().settings,
-                    5,
+                settings_button(
+                    self.newer_version().is_some(),
                     context.message(Message::Settings(true)),
                 ),
             ))
@@ -1049,9 +1157,10 @@ impl Window {
             (Group::Checks, glyph::CHECKS, t().group_checks),
             (Group::About, glyph::ABOUT, t().group_about),
         ];
+        let newer = self.newer_version().is_some();
         let items: Vec<View> = groups
             .into_iter()
-            .map(|(group, icon, label)| nav_item(group, icon, label, self.group, context))
+            .map(|(group, icon, label)| nav_item(group, icon, label, self.group, newer, context))
             .collect();
         let title = groups
             .iter()
@@ -1169,12 +1278,45 @@ impl Window {
         StackPanel::new().spacing(8.0).children(cards).into()
     }
 
+    /// The version and, beside it, how the check for a newer one stands. A newer one gets a card
+    /// of its own, so nothing in this one moves when the answer arrives.
+    fn version_line(&self) -> View {
+        let status: View = match &self.check {
+            // The newer version has a card of its own.
+            _ if self.newer_version().is_some() => note(""),
+            Check::NotAsked => note(""),
+            Check::Asking => note(t().checking),
+            Check::Answered(_) => note(t().up_to_date),
+            Check::Failed => note(t().check_failed),
+        };
+        StackPanel::new()
+            .orientation(Orientation::Horizontal)
+            .spacing(12.0)
+            .children((note((t().version)(VERSION)), status))
+            .into()
+    }
+
     fn about_cards(&self, context: &mut ViewContext<Self>) -> Vec<View> {
-        let link = HyperlinkButton::new()
-            // Lines the link text up with the text above it.
+        let link = |message, label: &str| -> View {
+            HyperlinkButton::new()
+                .on_click(context.message(message))
+                .content(label)
+                .into()
+        };
+        // The margin lines the link texts up with the text above them.
+        let repository = StackPanel::new()
             .margin(Thickness::new(-11.0, 0.0, 0.0, 0.0))
-            .on_click(context.message(Message::OpenLink(REPOSITORY)))
-            .content(REPOSITORY);
+            .children((link(Message::OpenLink(REPOSITORY), REPOSITORY),));
+        let legal = StackPanel::new()
+            .orientation(Orientation::Horizontal)
+            .margin(Thickness::new(-11.0, 0.0, 0.0, 0.0))
+            .children((
+                link(Message::OpenDocument(Document::License), "MIT License"),
+                link(
+                    Message::OpenDocument(Document::Notices),
+                    t().third_party_notices,
+                ),
+            ));
         let about = card_box(
             Grid::new()
                 .columns([GridLength::Auto, GridLength::STAR])
@@ -1189,14 +1331,27 @@ impl Window {
                         text(APP_NAME)
                             .font_size(18.0)
                             .font_weight(FontWeight::SEMI_BOLD),
-                        note((t().version)(env!("CARGO_PKG_VERSION"))),
+                        self.version_line(),
                         text((t().developer)(DEVELOPER)),
-                        link,
-                        note("MIT License"),
+                        repository,
+                        legal,
                     )),
                 )),
         );
         let mut cards = vec![about];
+        if let Some(version) = self.newer_version() {
+            let download = button()
+                .style(ButtonStyle::Accent)
+                .automation_name(t().download)
+                .on_click(context.message(Message::OpenRelease))
+                .content(t().download)
+                .into();
+            cards.push(setting(
+                &(t().update_available)(version),
+                &(t().update_keeps)(VERSION),
+                download,
+            ));
+        }
         if self.confirm_uninstall {
             cards.push(card_box(
                 StackPanel::new().spacing(8.0).children((
@@ -1233,8 +1388,10 @@ fn nav_item(
     icon: &str,
     label: &str,
     chosen: Group,
+    newer: bool,
     context: &mut ViewContext<Window>,
 ) -> View {
+    let marked = newer && group == Group::About;
     let selected = group == chosen;
     let bar: View = if selected {
         Border::new()
@@ -1247,12 +1404,12 @@ fn nav_item(
         StackPanel::new().into()
     };
     let button = Button::new()
-        .automation_name(label)
+        .automation_name(if marked { t().about_new } else { label })
         .style(ButtonStyle::Subtle)
         .height(36.0)
         .padding(Thickness::new(0.0, 0.0, 8.0, 0.0))
         .horizontal_alignment(HorizontalAlignment::Stretch)
-        .horizontal_content_alignment(HorizontalAlignment::Left)
+        .horizontal_content_alignment(HorizontalAlignment::Stretch)
         .on_click(context.message(Message::ShowGroup(group)))
         .content(
             Grid::new()
@@ -1260,6 +1417,7 @@ fn nav_item(
                     GridLength::Pixel(12.0),
                     GridLength::Pixel(28.0),
                     GridLength::Auto,
+                    GridLength::STAR,
                 ])
                 .children((
                     bar,
@@ -1271,6 +1429,10 @@ fn nav_item(
                     TextBlock::new()
                         .grid_column(2)
                         .text(label)
+                        .vertical_alignment(VerticalAlignment::Center),
+                    dot(marked)
+                        .grid_column(3)
+                        .horizontal_alignment(HorizontalAlignment::Right)
                         .vertical_alignment(VerticalAlignment::Center),
                 )),
         );
@@ -1514,6 +1676,68 @@ fn record_view(page: &RecordPage, context: &mut ViewContext<Window>) -> View {
             Border::new().grid_row(2).content(status),
             Border::new().grid_row(3).content(card),
         ))
+        .into()
+}
+
+/// A license text, laid out like the full record.
+fn document_view(document: Document, context: &mut ViewContext<Window>) -> View {
+    let title = match document {
+        Document::License => "MIT License",
+        Document::Notices => t().third_party_notices,
+    };
+    let heading = Grid::new()
+        .columns([GridLength::Auto, GridLength::STAR])
+        .column_spacing(8.0)
+        .children((
+            icon_button(
+                glyph::BACK,
+                t().group_about,
+                0,
+                context.message(Message::CloseDocument),
+            ),
+            text(title)
+                .grid_column(1)
+                .font_size(18.0)
+                .font_weight(FontWeight::SEMI_BOLD)
+                .vertical_alignment(VerticalAlignment::Center)
+                .automation_heading_level(AutomationHeadingLevel::Level2),
+        ));
+    let selectable = |content: &str| text(content).is_text_selection_enabled(true);
+    let blocks = notices::blocks(document)
+        .into_iter()
+        .enumerate()
+        .map(|(index, block)| {
+            let view: View = match block {
+                Block::Heading(title) => selectable(&title)
+                    .font_weight(FontWeight::SEMI_BOLD)
+                    .margin(Thickness::new(0.0, 8.0, 0.0, 0.0))
+                    .into(),
+                Block::Paragraph(content) => selectable(&content).into(),
+                Block::Literal(content) => selectable(&content)
+                    .font_family("Consolas")
+                    .font_size(12.5)
+                    .into(),
+            };
+            keyed(index.to_string().as_str(), view)
+        });
+    // As on the record page, the inset is inside so that the scroll bar sits at the card's edge.
+    let body = ScrollViewer::new().content(
+        Border::new()
+            .padding(Thickness::new(16.0, 16.0, 16.0, 16.0))
+            .content(StackPanel::new().spacing(8.0).keyed_children(blocks)),
+    );
+    let card = Border::new()
+        .background(ThemeBrush::CardBackground)
+        .border_brush(ThemeBrush::CardStroke)
+        .border_thickness(1.0)
+        .corner_radius(8.0)
+        // Keyed, so that each text starts at its own top.
+        .content(Grid::new().keyed_children([keyed(title, body)]));
+    Grid::new()
+        .margin(Thickness::new(20.0, 12.0, 20.0, 12.0))
+        .rows([GridLength::Auto, GridLength::STAR])
+        .row_spacing(8.0)
+        .children((heading, Border::new().grid_row(1).content(card)))
         .into()
 }
 

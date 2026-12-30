@@ -45,7 +45,7 @@ A light Windows app that keeps an eye on your domain names: when they expire and
 1. Download `tldwarden-setup-<version>.exe` from the [latest release](https://github.com/barisozyurek/tldwarden/releases/latest).
 2. Open it and choose **Install**. No administrator rights are needed. Start Tldwarden from the Start menu; the downloaded file can be deleted.
 
-To update, open the newer setup file and choose **Update**; your list and settings are kept.
+To update, open the newer setup file and choose **Update**; your list and settings are kept. A dot on the Settings button and Settings > About show when there is a new version.
 
 The file is not signed and still new, so your browser and Windows may warn about it:
 
@@ -58,7 +58,7 @@ To uninstall, use Windows Settings > Apps > Installed apps. This also deletes yo
 
 ## Privacy
 
-There is no account, telemetry or server of ours. Lookups go directly to the domain registries (RDAP or WHOIS), to IANA to find the right registry, and, for full WHOIS records, to the registrar. WHOIS is an unencrypted protocol. Your list stays in `%APPDATA%\Tldwarden`.
+There is no account, telemetry or server of ours. Lookups go directly to the domain registries (RDAP or WHOIS), to IANA to find the right registry, and, for full WHOIS records, to the registrar. WHOIS is an unencrypted protocol. GitHub is asked for the latest version when the window opens, if it has not answered in the last day, and when Settings > About is opened; no domain names are sent. Your list stays in `%APPDATA%\Tldwarden`.
 
 ## What registries do not tell
 

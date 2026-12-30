@@ -4,6 +4,7 @@
 
 use crate::locales::t;
 use crate::{dialog, setup, win};
+use tldwarden_core::parse_version;
 
 /// The version of this file.
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
@@ -42,20 +43,11 @@ pub fn decide(
     let Some(installed) = version.filter(|_| exe_exists) else {
         return Launch::Install;
     };
-    match (parse(installed), parse(current)) {
+    match (parse_version(installed), parse_version(current)) {
         (Some(old), Some(new)) if old == new => Launch::OpenInstalled,
         (Some(old), Some(new)) if old > new => Launch::Newer(installed.into()),
         _ => Launch::Update(installed.into()),
     }
-}
-
-/// Up to four dot separated numbers; missing ones count as zero.
-fn parse(version: &str) -> Option<[u64; 4]> {
-    let mut parts = [0; 4];
-    for (i, part) in version.split('.').enumerate() {
-        *parts.get_mut(i)? = part.parse().ok()?;
-    }
-    Some(parts)
 }
 
 /// Returns true if the app should start here; otherwise everything has been done.

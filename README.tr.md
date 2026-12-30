@@ -45,7 +45,7 @@ Alan adlarını takip eden hafif bir Windows uygulaması: ne zaman bitiyorlar, k
 1. [Son sürümden](https://github.com/barisozyurek/tldwarden/releases/latest) `tldwarden-setup-<sürüm>.exe` dosyasını indirin.
 2. Dosyayı açın ve **Kur**'u seçin. Yönetici izni gerekmez. Tldwarden'ı Başlat menüsünden açabilirsiniz; indirdiğiniz dosyayı silebilirsiniz.
 
-Güncellemek için yeni kurulum dosyasını açın ve **Güncelle**'yi seçin; listeniz ve ayarlarınız korunur.
+Güncellemek için yeni kurulum dosyasını açın ve **Güncelle**'yi seçin; listeniz ve ayarlarınız korunur. Yeni bir sürüm çıktığında Ayarlar düğmesindeki noktadan ve Ayarlar > Hakkında bölümünden görebilirsiniz.
 
 Dosya imzalı olmadığı ve henüz yeni olduğu için tarayıcınız ve Windows uyarı gösterebilir:
 
@@ -58,7 +58,7 @@ Kaldırmak için Windows Ayarları > Uygulamalar > Yüklü uygulamalar bölümü
 
 ## Gizlilik
 
-Hesap, kullanım verisi toplama veya bize ait bir sunucu yok. Sorgular doğrudan alan adı kayıt kurumlarına (RDAP veya WHOIS), doğru kurumu bulmak için IANA'ya ve tam WHOIS kaydı için kayıt şirketine gider. WHOIS şifresiz bir protokoldür. Listeniz `%APPDATA%\Tldwarden` klasöründe kalır.
+Hesap, kullanım verisi toplama veya bize ait bir sunucu yok. Sorgular doğrudan alan adı kayıt kurumlarına (RDAP veya WHOIS), doğru kurumu bulmak için IANA'ya ve tam WHOIS kaydı için kayıt şirketine gider. WHOIS şifresiz bir protokoldür. En son sürüm GitHub'a, pencere açıldığında (son bir gün içinde yanıt alınmadıysa) ve Ayarlar > Hakkında bölümünü açtığınızda sorulur; alan adlarınız gönderilmez. Listeniz `%APPDATA%\Tldwarden` klasöründe kalır.
 
 ## Kayıt kurumlarının vermediği bilgiler
 

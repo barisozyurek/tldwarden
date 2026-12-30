@@ -5,6 +5,7 @@ mod dialog;
 mod launch;
 mod locales;
 mod menu;
+mod notices;
 mod record;
 mod search;
 mod setup;

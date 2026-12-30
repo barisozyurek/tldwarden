@@ -38,7 +38,9 @@ Groups on the left, the chosen group's cards on the right, opening on General:
 - General: start with Windows, keep running in the notification area.
 - Appearance: theme (system default, dark, light; applies to the window, title bar, menus and the install, update and uninstall windows) and language.
 - Checks and notifications: background checks, frequency, expiry reminders (disabled while background checks are off).
-- About: version, developer, repository link, license, uninstall.
+- About: version (a newer release gets a card of its own, with a Download button), developer, a link to the repository, the license and third-party notices, uninstall. The last two open in the app, on a page like the full record: the texts are `LICENSE` and `THIRD-PARTY-NOTICES.md`, embedded at build time (`notices.rs` reads the few Markdown constructs they use).
+
+`api.github.com` is asked for the latest release, on a worker thread: when a window opens and the last answer is more than a day old (or dated ahead of the clock), and when About is opened and this window has no answer yet. The tray process never asks. The version and the time of the answer are kept in `data.json` (`latest_version`, `latest_checked`), so the next start knows them without a request; the version is compared with the running one each time. While a newer one exists, a dot marks the Settings button and the About entry. A failed check shows only on the About page. Only `tag_name` (`v` and up to four numbers) of a release that is neither draft nor prerelease is used, and the page the Download button opens is built from the repository address and that version. Nothing is downloaded or installed, as the exe is not signed.
 
 The list is built from ordinary controls: the `NavigationView` of `windows-reactor` 0.101 reports no back button click.
 

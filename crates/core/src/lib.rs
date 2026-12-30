@@ -11,6 +11,7 @@ mod locales;
 mod name;
 mod rdap;
 mod record;
+mod release;
 mod sections;
 mod store;
 mod whois;
@@ -223,6 +224,8 @@ impl Default for Settings {
 pub struct Data {
     pub settings: Settings,
     pub domains: Vec<Domain>,
+    /// The latest published version, as last heard.
+    pub release: Option<Release>,
 }
 
 /// Turns user input (URL, www, upper case, non-ASCII letters) into a domain name.
@@ -246,6 +249,8 @@ pub fn lookup(name: &str) -> Result<LookupResult, String> {
     }
     Ok(result)
 }
+pub use release::{Release, check_due, check_release, newer_release, parse_version};
+
 /// Reads the data. Defaults if there is no file; a corrupt file is backed up and reported,
 /// never silently overwritten.
 pub fn load() -> Result<Data, String> {
