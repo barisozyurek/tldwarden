@@ -1,0 +1,33 @@
+** Domain Name: google.com.tr
+Domain Status: Active
+Frozen Status: -
+Transfer Status: The domain is LOCKED to transfer.
+
+** Registrant:
+REDACTED
+
+
+** Registrar:
+NIC Handle		: REDACTED
+Organization Name	: Example Registrar Ltd.
+Address			: REDACTED
+Phone			: REDACTED
+Fax			: REDACTED
+
+
+** Domain Servers:
+ns4.google.com
+ns1.google.com
+ns3.google.com
+ns2.google.com
+
+
+** Additional Info:
+Created on..............: 2001-Aug-23.
+Expires on..............: 2027-Aug-22.
+
+
+** Whois Server:
+Last Update Time: 2026-12-30T01:31:43+03:00
+
+

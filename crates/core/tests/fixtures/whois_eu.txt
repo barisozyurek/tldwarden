@@ -1,0 +1,24 @@
+% The WHOIS service offered by EURid (terms removed)
+% WHOIS google.eu
+Domain: google.eu
+Script: LATIN
+
+Registrant:
+        NOT DISCLOSED!
+        Visit www.eurid.eu for the web-based WHOIS.
+
+On-site(s):
+        NOT DISCLOSED!
+        Visit www.eurid.eu for the web-based WHOIS.
+
+Registrar:
+        Name: Markmonitor Inc.
+        Website: https://www.markmonitor.com/
+
+Name servers:
+        ns1.google.com
+        ns4.google.com
+        ns3.google.com
+        ns2.google.com
+
+Please visit www.eurid.eu for more info.

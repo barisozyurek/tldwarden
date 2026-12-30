@@ -1,0 +1,5 @@
+% The WHOIS service offered by EURid (terms removed)
+% WHOIS zqxv7k3-nonexist-9f2a.eu
+Domain: zqxv7k3-nonexist-9f2a.eu
+Script: LATIN
+Status: AVAILABLE

@@ -1,0 +1,13 @@
+Domain Name: GOOGLE.CO
+Updated Date: 2026-01-28T10:37:02.0Z
+Creation Date: 2010-02-25T01:04:59.0Z
+Registry Expiry Date: 2027-02-24T23:59:59.0Z
+Registrar: MarkMonitor, Inc.
+Domain Status: clientTransferProhibited https://icann.org/epp#clientTransferProhibited
+Domain Status: clientUpdateProhibited https://icann.org/epp#clientUpdateProhibited
+Domain Status: clientDeleteProhibited https://icann.org/epp#clientDeleteProhibited
+Name Server: NS1.GOOGLE.COM
+Name Server: NS3.GOOGLE.COM
+Name Server: NS2.GOOGLE.COM
+Name Server: NS4.GOOGLE.COM
+>>> Last update of WHOIS database: 2026-12-29T22:41:08.0Z <<<

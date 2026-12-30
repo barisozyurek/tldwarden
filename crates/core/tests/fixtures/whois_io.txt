@@ -1,0 +1,14 @@
+This domain is protected by the Registry Lock service. If you are the registrant and wish to take action on this lock, please contact your registrar.
+Domain Name: nic.io
+Updated Date: 2026-08-11T21:49:58Z
+Creation Date: 2003-09-15T11:13:53Z
+Registry Expiry Date: 2027-05-01T00:00:02Z
+Registrar: Registry Operator acts as Registrar (9999)
+Domain Status: serverDeleteProhibited https://icann.org/epp#serverDeleteProhibited
+Domain Status: serverTransferProhibited https://icann.org/epp#serverTransferProhibited
+Domain Status: serverUpdateProhibited https://icann.org/epp#serverUpdateProhibited
+Name Server: b0.nic.io
+Name Server: a2.nic.io
+Name Server: a0.nic.io
+Name Server: c0.nic.io
+>>> Last update of WHOIS database: 2026-12-29T22:41:37Z <<<

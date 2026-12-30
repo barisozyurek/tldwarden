@@ -1,0 +1,4 @@
+# Uses the rust-lld linker that ships with Rust, so no C++ build tools are needed.
+[target.x86_64-pc-windows-gnullvm]
+linker = "rust-lld"
+rustflags = ["-C", "linker-flavor=ld.lld", "-C", "link-self-contained=yes"]
